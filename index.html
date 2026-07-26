@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StylePOS — Clothing Point of Sale</title>
+    <meta name="description" content="Premium POS system for clothing retail businesses">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+    <div class="app">
+        <!-- ───── Sidebar ───── -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo"><i class="fas fa-tshirt"></i><span>Style<strong>POS</strong></span></div>
+            </div>
+            <nav class="nav-menu">
+                <a class="nav-item active" data-view="dashboard"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a class="nav-item" data-view="pos"><i class="fas fa-cash-register"></i><span>Point of Sale</span></a>
+                <a class="nav-item" data-view="staff"><i class="fas fa-user-check"></i><span>Staff Portfolios</span><span class="nav-badge">New</span></a>
+                <a class="nav-item" data-view="products"><i class="fas fa-tags"></i><span>Products</span></a>
+                <a class="nav-item" data-view="customers"><i class="fas fa-users"></i><span>Customers</span></a>
+                <a class="nav-item" data-view="inventory"><i class="fas fa-boxes-stacked"></i><span>Inventory</span><span class="nav-badge" id="low-stock-badge" style="display:none">0</span></a>
+                <a class="nav-item" data-view="orders"><i class="fas fa-truck-ramp-box"></i><span>Purchase Orders</span></a>
+                <a class="nav-item" data-view="transactions"><i class="fas fa-receipt"></i><span>Transactions</span></a>
+                <a class="nav-item" data-view="settings"><i class="fas fa-gear"></i><span>Settings</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="store-info"><i class="fas fa-store"></i><span id="sidebar-store-name">My Clothing Store</span></div>
+                <div class="datetime" id="sidebar-datetime"></div>
+            </div>
+        </aside>
+
+        <!-- ───── Main ───── -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="btn-icon" id="btn-toggle-sidebar"><i class="fas fa-bars"></i></button>
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                    <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);padding:4px 10px;border-radius:16px;font-size:0.76rem;color:#38bdf8;font-weight:700;margin-left:12px;" title="Customer Support Helpline">
+                        <i class="fas fa-phone"></i> <span>Support: 03000474996</span>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <button class="btn btn-success btn-sm" id="btn-header-face-scan" title="Worker Face Scan Attendance"><i class="fas fa-user-check"></i> Worker Face Scan</button>
+                    <button class="btn btn-outline btn-sm" id="btn-header-edit-cashier" title="Edit Cashier / Worker Name"><i class="fas fa-user-edit"></i> Edit Cashier</button>
+                    <button class="btn btn-outline btn-sm" id="btn-header-edit-owner" title="Edit Store Owner Profile"><i class="fas fa-user-gear"></i> Edit Owner</button>
+                    <button class="btn btn-outline btn-sm" id="btn-timeclock" title="Employee Time Clock"><i class="fas fa-clock"></i> <span id="clock-timer-display">Shift Clock</span></button>
+                    <div class="staff-badge">
+                        <i class="fas fa-user-tag"></i>
+                        <select id="staff-select" class="staff-select">
+                            <option value="Alex (Cashier)">Alex (Cashier)</option>
+                            <option value="Jordan (Manager)">Jordan (Manager)</option>
+                            <option value="Taylor (Sales)">Taylor (Sales)</option>
+                        </select>
+                    </div>
+                    <button class="btn-icon" id="btn-toggle-offline" title="Toggle Network Status (Online / Offline Mode)"><i class="fas fa-wifi" id="offline-icon" style="color:var(--success)"></i></button>
+                    <button class="btn-icon" id="btn-fullscreen"><i class="fas fa-expand"></i></button>
+                </div>
+            </header>
+
+            <div class="views-container">
+                <!-- ════════ DASHBOARD ════════ -->
+                <section class="view active" id="view-dashboard">
+                    <div class="dash-action-bar mb-12">
+                        <div class="dash-welcome">
+                            <h2>Welcome back! 👋</h2>
+                            <p>Here's what's happening with your store today.</p>
+                        </div>
+                        <div class="dash-buttons">
+                            <button class="btn btn-outline" id="dash-btn-cam-scan"><i class="fas fa-camera"></i> Camera Scan</button>
+                            <button class="btn btn-primary" id="dash-btn-new-order"><i class="fas fa-cart-plus"></i> New Order / Sale</button>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon si-purple"><i class="fas fa-dollar-sign"></i></div><div class="stat-info"><span class="stat-label">Today's Sales</span><span class="stat-value" id="stat-today-sales">$0.00</span></div></div>
+                        <div class="stat-card"><div class="stat-icon si-blue"><i class="fas fa-shopping-bag"></i></div><div class="stat-info"><span class="stat-label">Orders</span><span class="stat-value" id="stat-today-orders">0</span></div></div>
+                        <div class="stat-card"><div class="stat-icon si-green"><i class="fas fa-shirt"></i></div><div class="stat-info"><span class="stat-label">Items Sold</span><span class="stat-value" id="stat-today-items">0</span></div></div>
+                        <div class="stat-card"><div class="stat-icon si-amber"><i class="fas fa-chart-bar"></i></div><div class="stat-info"><span class="stat-label">Avg. Order</span><span class="stat-value" id="stat-avg-order">$0.00</span></div></div>
+                    </div>
+                    <div class="dashboard-grid">
+                        <div class="card chart-card">
+                            <div class="card-header"><h3>Sales Overview (Last 7 Days)</h3></div>
+                            <div class="card-body"><canvas id="chart-sales"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3>Top Selling</h3></div>
+                            <div class="card-body" id="top-products-list"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Recent Transactions</h3><a class="link-btn" data-view="transactions">View All →</a></div>
+                        <div class="card-body no-pad">
+                            <table class="data-table"><thead><tr><th>Receipt #</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Date</th></tr></thead><tbody id="recent-transactions"></tbody></table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ════════ POS ════════ -->
+                <section class="view" id="view-pos">
+                    <div class="pos-layout">
+                        <div class="pos-left">
+                            <div class="pos-toolbar">
+                                <div class="pos-search-row">
+                                    <div class="pos-search"><i class="fas fa-search"></i><input type="text" id="pos-search" placeholder="Search products..."></div>
+                                    <div class="pos-barcode"><i class="fas fa-barcode"></i><input type="text" id="pos-barcode" placeholder="Scan Barcode / SKU [Enter]"></div>
+                                    <button class="btn btn-outline btn-sm" id="pos-btn-cam-scan" style="white-space:nowrap" title="Scan Barcode with Camera"><i class="fas fa-camera"></i> Camera</button>
+                                </div>
+                                <div class="pos-categories" id="pos-categories">
+                                    <button class="cat-btn active" data-cat="all">All Items</button>
+                                    <button class="cat-btn" data-cat="1-2 Years" style="border-color:#f472b6;color:#f472b6">1-2 Years</button>
+                                    <button class="cat-btn" data-cat="3-4 Years" style="border-color:#fbbf24;color:#fbbf24">3-4 Years</button>
+                                    <button class="cat-btn" data-cat="5-6 Years" style="border-color:#34d399;color:#34d399">5-6 Years</button>
+                                    <button class="cat-btn" data-cat="7-8 Years" style="border-color:#38bdf8;color:#38bdf8">7-8 Years</button>
+                                    <button class="cat-btn" data-cat="9-10 Years" style="border-color:#60a5fa;color:#60a5fa">9-10 Years</button>
+                                    <button class="cat-btn" data-cat="11-12 Years" style="border-color:#c084fc;color:#c084fc">11-12 Years</button>
+                                    <button class="cat-btn" data-cat="13-14 Years" style="border-color:#fb923c;color:#fb923c">13-14 Years</button>
+                                    <button class="cat-btn" data-cat="accessories" style="border-color:#2dd4bf;color:#2dd4bf">Accessories</button>
+                                </div>
+                            </div>
+                            <div class="pos-products-grid" id="pos-products-grid"></div>
+                        </div>
+                        <div class="pos-right">
+                            <div class="cart-header">
+                                <h3><i class="fas fa-cart-shopping"></i> Current Sale</h3>
+                                <div class="cart-actions-top">
+                                    <button class="btn-sm btn-outline" id="btn-hold" title="Hold Transaction"><i class="fas fa-pause"></i></button>
+                                    <button class="btn-sm btn-outline" id="btn-recall" title="Recall Transaction"><i class="fas fa-rotate-left"></i></button>
+                                    <button class="btn-sm btn-danger-outline" id="btn-clear-cart" title="Clear Cart"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <div class="cart-customer-bar">
+                                <button class="btn-outline btn-block" id="btn-select-customer"><i class="fas fa-user-plus"></i> <span id="cart-customer-name">Walk-in Customer</span></button>
+                            </div>
+                            <div class="cart-items" id="cart-items">
+                                <div class="cart-empty"><i class="fas fa-basket-shopping"></i><p>Cart is empty</p></div>
+                            </div>
+                            <div class="cart-summary">
+                                <div class="promo-code-bar mb-12">
+                                    <input type="text" id="cart-promo-input" class="form-input" placeholder="Promo code (e.g. SUMMER2026)">
+                                    <button class="btn btn-sm btn-outline" id="btn-apply-promo"><i class="fas fa-tag"></i> Apply</button>
+                                </div>
+                                <div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">$0.00</span></div>
+                                <div class="summary-row"><span>Discount <small id="cart-discount-label"></small></span><span id="cart-discount">-$0.00</span></div>
+                                <div class="summary-row"><span>Tax (<span id="cart-tax-rate">0</span>%)</span><span id="cart-tax">$0.00</span></div>
+                                <div class="summary-row total"><span>Total</span><span id="cart-total">$0.00</span></div>
+                            </div>
+                            <div class="cart-actions">
+                                <button class="btn btn-outline" id="btn-discount"><i class="fas fa-percent"></i> Discount</button>
+                                <button class="btn btn-primary btn-pay" id="btn-pay" disabled><i class="fas fa-credit-card"></i> Pay Now</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ════════ PRODUCTS ════════ -->
+                <section class="view" id="view-products">
+                    <div class="view-header">
+                        <div class="view-header-left">
+                            <div class="search-box"><i class="fas fa-search"></i><input type="text" id="product-search" placeholder="Search products..."></div>
+                            <select id="product-season-filter" class="form-input" style="width:auto">
+                                <option value="all">All Seasons</option>
+                                <option value="Summer 2026">Summer 2026</option>
+                                <option value="Fall/Winter 2026">Fall/Winter 2026</option>
+                                <option value="Core Basics">Core Basics</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:8px">
+                            <button class="btn btn-outline" id="btn-open-bulk-price"><i class="fas fa-sliders"></i> Bulk Price Adjuster</button>
+                            <button class="btn btn-primary" id="btn-add-product"><i class="fas fa-plus"></i> Add Product</button>
+                        </div>
+                    </div>
+                    <div class="card"><div class="card-body no-pad">
+                        <table class="data-table"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Season</th><th>Price</th><th>Cost</th><th>Stock</th><th>Actions</th></tr></thead><tbody id="products-table"></tbody></table>
+                    </div></div>
+                </section>
+
+                <!-- ════════ CUSTOMERS ════════ -->
+                <section class="view" id="view-customers">
+                    <div class="view-header">
+                        <div class="view-header-left"><div class="search-box"><i class="fas fa-search"></i><input type="text" id="customer-search" placeholder="Search customers..."></div></div>
+                        <div style="display:flex;gap:8px">
+                            <button class="btn btn-outline" id="btn-export-customers-csv"><i class="fas fa-file-csv"></i> Export Marketing List (CSV)</button>
+                            <button class="btn btn-primary" id="btn-add-customer"><i class="fas fa-plus"></i> Add Customer</button>
+                        </div>
+                    </div>
+                    <div class="card"><div class="card-body no-pad">
+                        <table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Tier</th><th>Purchases</th><th>Total Spent</th><th>Loyalty Pts</th><th>Actions</th></tr></thead><tbody id="customers-table"></tbody></table>
+                    </div></div>
+                </section>
+
+                <!-- ════════ INVENTORY ════════ -->
+                <section class="view" id="view-inventory">
+                    <div class="stats-grid mb-12">
+                        <div class="stat-card"><div class="stat-icon si-purple"><i class="fas fa-boxes-stacked"></i></div><div class="stat-info"><span class="stat-label">Total Stock Units</span><span class="stat-value" id="inv-stat-units">0</span></div></div>
+                        <div class="stat-card"><div class="stat-icon si-blue"><i class="fas fa-sack-dollar"></i></div><div class="stat-info"><span class="stat-label">Inventory Cost Value</span><span class="stat-value" id="inv-stat-cost">$0.00</span></div></div>
+                        <div class="stat-card"><div class="stat-icon si-green"><i class="fas fa-tags"></i></div><div class="stat-info"><span class="stat-label">Retail Potential Value</span><span class="stat-value" id="inv-stat-retail">$0.00</span></div></div>
+                        <div class="stat-card"><div class="stat-icon si-amber"><i class="fas fa-triangle-exclamation"></i></div><div class="stat-info"><span class="stat-label">Low Stock Alerts</span><span class="stat-value" id="inv-stat-low">0</span></div></div>
+                    </div>
+                    <div class="view-header">
+                        <div class="view-header-left"><div class="search-box"><i class="fas fa-search"></i><input type="text" id="inventory-search" placeholder="Search inventory..."></div>
+                        <label class="toggle-label"><input type="checkbox" id="inventory-low-only"> Show low stock only</label></div>
+                    </div>
+                    <div class="card"><div class="card-body no-pad">
+                        <table class="data-table"><thead><tr><th>Product</th><th>SKU</th><th>Size</th><th>Color</th><th>In Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody id="inventory-table"></tbody></table>
+                    </div></div>
+
+                    <div class="card mt-12">
+                        <div class="card-header"><h3><i class="fas fa-history"></i> Stock Adjustment History Log</h3></div>
+                        <div class="card-body no-pad">
+                            <table class="data-table"><thead><tr><th>Date</th><th>Product Variant</th><th>Adjustment</th><th>Reason</th><th>Staff</th></tr></thead><tbody id="inventory-logs-table"></tbody></table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ════════ PURCHASE ORDERS ════════ -->
+                <section class="view" id="view-orders">
+                    <div class="view-header">
+                        <div class="view-header-left"><div class="search-box"><i class="fas fa-search"></i><input type="text" id="po-search" placeholder="Search orders..."></div></div>
+                        <button class="btn btn-primary" id="btn-create-po"><i class="fas fa-plus"></i> Create Purchase Order</button>
+                    </div>
+                    <div class="card"><div class="card-body no-pad">
+                        <table class="data-table"><thead><tr><th>PO #</th><th>Supplier</th><th>Items</th><th>Total Cost</th><th>Status</th><th>Order Date</th><th>Actions</th></tr></thead><tbody id="po-table"></tbody></table>
+                    </div></div>
+                </section>
+
+                <!-- ════════ TRANSACTIONS ════════ -->
+                <section class="view" id="view-transactions">
+                    <div class="view-header">
+                        <div class="view-header-left">
+                            <div class="search-box"><i class="fas fa-search"></i><input type="text" id="transaction-search" placeholder="Search transactions..."></div>
+                            <input type="date" class="input-date" id="transaction-date-from">
+                            <input type="date" class="input-date" id="transaction-date-to">
+                        </div>
+                        <div style="display:flex;gap:8px">
+                            <button class="btn btn-primary" id="btn-open-make-receipt"><i class="fas fa-plus-circle"></i> Make Custom Receipt</button>
+                            <button class="btn btn-outline" id="btn-export-qb-csv"><i class="fas fa-file-csv"></i> QuickBooks CSV Export</button>
+                        </div>
+                    </div>
+                    <div class="card"><div class="card-body no-pad">
+                        <table class="data-table"><thead><tr><th>Receipt #</th><th>Customer</th><th>Items</th><th>Subtotal</th><th>Discount</th><th>Tax</th><th>Total</th><th>Payment</th><th>Date</th><th>Actions</th></tr></thead><tbody id="transactions-table"></tbody></table>
+                    </div></div>
+                </section>
+
+                <!-- ════════ STAFF PORTFOLIOS ════════ -->
+                <section class="view" id="view-staff">
+                    <div class="worker-scan-bar mb-12">
+                        <div class="worker-scan-info">
+                            <h3>👥 Worker Portfolios & Daily Attendance</h3>
+                            <p>Scan face in the morning for Clock-In and at off-time for Clock-Out.</p>
+                        </div>
+                        <div style="display:flex;gap:10px">
+                            <button class="btn btn-outline" id="btn-open-add-worker"><i class="fas fa-user-plus"></i> Add New Cashier / Worker</button>
+                            <button class="btn btn-success btn-lg" id="btn-scan-face-main"><i class="fas fa-camera"></i> Scan Face Now</button>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:24px">
+                        <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:16px">Worker Profiles & Portfolio</h3>
+                        <div class="staff-portfolio-grid" id="staff-cards-grid"></div>
+                    </div>
+                    <div class="card mt-12">
+                        <div class="card-header"><h3><i class="fas fa-calendar"></i> Daily Face-Scan Attendance History</h3></div>
+                        <div class="card-body no-pad">
+                            <table class="data-table">
+                                <thead><tr><th>Date</th><th>Worker Name</th><th>Morning Scan</th><th>Off-Time Scan</th><th>Hours Worked</th><th>Status</th></tr></thead>
+                                <tbody id="attendance-history-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ════════ SETTINGS ════════ -->
+                <section class="view" id="view-settings">
+                    <div class="settings-grid">
+                        <!-- Store Owner & Business Profile -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-user-shield"></i> Store Owner & Business Profile</h3>
+                                <button class="btn btn-outline btn-sm" id="btn-open-edit-owner"><i class="fas fa-pen"></i> Edit Profile</button>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group"><label>Owner Name</label><input type="text" id="setting-owner-name" class="form-input" placeholder="e.g. Hadi (Store Owner)"></div>
+                                <div class="form-group"><label>Owner Contact / Phone</label><input type="text" id="setting-owner-phone" class="form-input" placeholder="03000474996"></div>
+                                <div class="form-group"><label>Owner Email</label><input type="email" id="setting-owner-email" class="form-input" placeholder="owner@stylepos.com"></div>
+                                <div class="form-group"><label>Tax ID / Registration Number</label><input type="text" id="setting-owner-taxid" class="form-input" placeholder="REG-2026-8899"></div>
+                            </div>
+                        </div>
+
+                        <!-- Store Details -->
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-store"></i> Store Details</h3></div>
+                            <div class="card-body">
+                                <div class="form-group"><label>Store Name</label><input type="text" id="setting-store-name" class="form-input"></div>
+                                <div class="form-group"><label>Address</label><input type="text" id="setting-store-address" class="form-input"></div>
+                                <div class="form-group"><label>Phone / Helpline</label><input type="text" id="setting-store-phone" class="form-input"></div>
+                            </div>
+                        </div>
+
+                        <!-- Barcode Scanner Settings -->
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-barcode"></i> Barcode Scanner Settings</h3></div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label class="toggle-label"><input type="checkbox" id="setting-barcode-autoscan" checked> Auto-add scanned item directly to sale cart</label>
+                                </div>
+                                <div class="form-group">
+                                    <label class="toggle-label"><input type="checkbox" id="setting-barcode-beep" checked> Play audio beep sound on scan</label>
+                                </div>
+                                <div class="form-group">
+                                    <label>Default Barcode Format</label>
+                                    <select id="setting-barcode-format" class="form-input">
+                                        <option value="CODE128">CODE 128 (Standard POS Barcode)</option>
+                                        <option value="EAN13">EAN-13 (International Retail)</option>
+                                        <option value="UPC">UPC-A (Universal Product Code)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Test Barcode Reader Hardware</label>
+                                    <input type="text" id="setting-barcode-test-input" class="form-input" placeholder="Scan any physical barcode here to test scanner...">
+                                    <div class="test-scan-result mt-6" id="setting-barcode-test-result" style="font-size:0.85rem;color:var(--accent-light);padding:6px 10px;background:rgba(139,92,246,0.1);border-radius:6px;display:none"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Camera Scanner Settings -->
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-camera"></i> Camera Scanner Settings</h3></div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label class="toggle-label"><input type="checkbox" id="setting-camera-enabled" checked> Enable Camera Scanner on POS & Dashboard</label>
+                                </div>
+                                <div class="form-group">
+                                    <label>Default Camera Lens</label>
+                                    <select id="setting-camera-facing" class="form-input">
+                                        <option value="environment">Back Camera (Rear / Environment)</option>
+                                        <option value="user">Front Camera (Selfie / User)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="toggle-label"><input type="checkbox" id="setting-camera-auto-cart" checked> Auto-close camera modal after match</label>
+                                </div>
+                                <button class="btn btn-outline btn-block mt-12" id="btn-test-camera-settings"><i class="fas fa-camera"></i> Test Camera Scanner Now</button>
+                            </div>
+                        </div>
+
+                        <!-- POS Configuration -->
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-sliders"></i> POS Configuration</h3></div>
+                            <div class="card-body">
+                                <div class="form-group"><label>Sales Tax Rate (%)</label><input type="number" id="setting-tax-rate" class="form-input" step="0.1"></div>
+                                <div class="form-group"><label>Low Stock Threshold</label><input type="number" id="setting-low-stock" class="form-input"></div>
+                                <div class="form-group"><label>Currency Symbol</label><input type="text" id="setting-currency" class="form-input"></div>
+                                <div class="form-group"><label>Loyalty Points Ratio (pts per $)</label><input type="number" id="setting-loyalty-rate" class="form-input" value="1" step="0.5"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-footer mt-12">
+                        <button class="btn btn-danger" id="btn-reset-data"><i class="fas fa-rotate-left"></i> Reset All Data</button>
+                        <button class="btn btn-primary" id="btn-save-settings"><i class="fas fa-check"></i> Save Settings</button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════════ MODALS ═══════════════ -->
+    <div class="modal-overlay" id="modal-overlay"></div>
+
+    <!-- Product Form Modal -->
+    <div class="modal" id="modal-product">
+        <div class="modal-header"><h3 id="modal-product-title">Add Product</h3><button class="btn-icon modal-close" data-modal="modal-product"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <form id="form-product">
+                <input type="hidden" id="prod-id">
+                <div class="form-row">
+                    <div class="form-group"><label>Product Name *</label><input type="text" id="prod-name" class="form-input" required></div>
+                    <div class="form-group"><label>SKU</label><input type="text" id="prod-sku" class="form-input" placeholder="Auto-generated"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Category *</label>
+                        <select id="prod-category" class="form-input" required>
+                            <option value="men">Men</option><option value="women">Women</option><option value="kids">Kids</option><option value="accessories">Accessories</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Brand</label><input type="text" id="prod-brand" class="form-input"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Price *</label><input type="number" id="prod-price" class="form-input" required min="0" step="0.01"></div>
+                    <div class="form-group"><label>Cost</label><input type="number" id="prod-cost" class="form-input" min="0" step="0.01"></div>
+                </div>
+                <div class="form-group"><label>Sizes Available</label>
+                    <div class="size-picker" id="prod-sizes">
+                        <label class="size-chip"><input type="checkbox" value="XS"> XS</label>
+                        <label class="size-chip"><input type="checkbox" value="S"> S</label>
+                        <label class="size-chip"><input type="checkbox" value="M" checked> M</label>
+                        <label class="size-chip"><input type="checkbox" value="L" checked> L</label>
+                        <label class="size-chip"><input type="checkbox" value="XL"> XL</label>
+                        <label class="size-chip"><input type="checkbox" value="XXL"> XXL</label>
+                        <label class="size-chip"><input type="checkbox" value="One Size"> One Size</label>
+                    </div>
+                </div>
+                <div class="form-group"><label>Colors Available</label>
+                    <div class="color-picker" id="prod-colors">
+                        <label class="color-chip"><input type="checkbox" value="#000000" checked><span class="color-dot" style="background:#000000"></span> Black</label>
+                        <label class="color-chip"><input type="checkbox" value="#FFFFFF"><span class="color-dot" style="background:#FFFFFF;border:1px solid #555"></span> White</label>
+                        <label class="color-chip"><input type="checkbox" value="#1e3a5f"><span class="color-dot" style="background:#1e3a5f"></span> Navy</label>
+                        <label class="color-chip"><input type="checkbox" value="#6b7280"><span class="color-dot" style="background:#6b7280"></span> Gray</label>
+                        <label class="color-chip"><input type="checkbox" value="#dc2626"><span class="color-dot" style="background:#dc2626"></span> Red</label>
+                        <label class="color-chip"><input type="checkbox" value="#2563eb"><span class="color-dot" style="background:#2563eb"></span> Blue</label>
+                        <label class="color-chip"><input type="checkbox" value="#16a34a"><span class="color-dot" style="background:#16a34a"></span> Green</label>
+                        <label class="color-chip"><input type="checkbox" value="#f59e0b"><span class="color-dot" style="background:#f59e0b"></span> Yellow</label>
+                        <label class="color-chip"><input type="checkbox" value="#ec4899"><span class="color-dot" style="background:#ec4899"></span> Pink</label>
+                        <label class="color-chip"><input type="checkbox" value="#8b5cf6"><span class="color-dot" style="background:#8b5cf6"></span> Purple</label>
+                        <label class="color-chip"><input type="checkbox" value="#92400e"><span class="color-dot" style="background:#92400e"></span> Brown</label>
+                        <label class="color-chip"><input type="checkbox" value="#f97316"><span class="color-dot" style="background:#f97316"></span> Orange</label>
+                    </div>
+                </div>
+                <div class="form-group"><label>Initial Stock (per variant)</label><input type="number" id="prod-stock" class="form-input" value="10" min="0"></div>
+                <div class="form-group"><label>Image URL (optional)</label><input type="text" id="prod-image" class="form-input" placeholder="https://..."></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-product">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-product"><i class="fas fa-check"></i> Save Product</button>
+        </div>
+    </div>
+
+    <!-- Customer Form Modal -->
+    <div class="modal" id="modal-customer">
+        <div class="modal-header"><h3 id="modal-customer-title">Add Customer</h3><button class="btn-icon modal-close" data-modal="modal-customer"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <form id="form-customer">
+                <input type="hidden" id="cust-id">
+                <div class="form-row">
+                    <div class="form-group"><label>Full Name *</label><input type="text" id="cust-name" class="form-input" required></div>
+                    <div class="form-group"><label>Phone</label><input type="text" id="cust-phone" class="form-input"></div>
+                </div>
+                <div class="form-group"><label>Email</label><input type="email" id="cust-email" class="form-input"></div>
+                <div class="form-group"><label>Notes</label><textarea id="cust-notes" class="form-input" rows="2"></textarea></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-customer">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-customer"><i class="fas fa-check"></i> Save Customer</button>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal modal-sm" id="modal-payment">
+        <div class="modal-header"><h3>Payment</h3><button class="btn-icon modal-close" data-modal="modal-payment"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="payment-total">Total: <span id="payment-total">$0.00</span></div>
+            <div class="payment-methods">
+                <button class="pay-method active" data-method="cash"><i class="fas fa-money-bill-wave"></i> Cash</button>
+                <button class="pay-method" data-method="card"><i class="fas fa-credit-card"></i> Card</button>
+                <button class="pay-method" data-method="mobile"><i class="fas fa-mobile-screen"></i> Mobile</button>
+            </div>
+            <div class="form-group" id="cash-amount-group">
+                <label>Amount Received</label>
+                <input type="number" id="payment-received" class="form-input form-input-lg" min="0" step="0.01">
+                <div class="payment-change">Change: <span id="payment-change">$0.00</span></div>
+                <div class="quick-cash" id="quick-cash"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-payment">Cancel</button>
+            <button class="btn btn-primary btn-lg" id="btn-complete-payment"><i class="fas fa-check-circle"></i> Complete Sale</button>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div class="modal modal-sm" id="modal-receipt">
+        <div class="modal-header"><h3>Receipt</h3><button class="btn-icon modal-close" data-modal="modal-receipt"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body"><div class="receipt" id="receipt-content"></div></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-receipt">Done</button>
+            <button class="btn btn-primary" id="btn-print-receipt"><i class="fas fa-print"></i> Print</button>
+        </div>
+    </div>
+
+    <!-- Discount Modal -->
+    <div class="modal modal-xs" id="modal-discount">
+        <div class="modal-header"><h3>Apply Discount</h3><button class="btn-icon modal-close" data-modal="modal-discount"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="discount-type-toggle">
+                <button class="disc-type active" data-disc="percent"><i class="fas fa-percent"></i> Percentage</button>
+                <button class="disc-type" data-disc="fixed"><i class="fas fa-dollar-sign"></i> Fixed Amount</button>
+            </div>
+            <div class="form-group"><label id="discount-label">Discount (%)</label><input type="number" id="discount-value" class="form-input form-input-lg" min="0" step="0.5" value="0"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="btn-remove-discount">Remove</button>
+            <button class="btn btn-primary" id="btn-apply-discount"><i class="fas fa-check"></i> Apply</button>
+        </div>
+    </div>
+
+    <!-- Select Customer Modal (for POS) -->
+    <div class="modal modal-sm" id="modal-select-customer">
+        <div class="modal-header"><h3>Select Customer</h3><button class="btn-icon modal-close" data-modal="modal-select-customer"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="search-box mb-12"><i class="fas fa-search"></i><input type="text" id="select-customer-search" placeholder="Search customers..."></div>
+            <div class="customer-select-list" id="customer-select-list"></div>
+            <button class="btn btn-outline btn-block mt-12" id="btn-walkin"><i class="fas fa-user"></i> Walk-in Customer</button>
+        </div>
+    </div>
+
+    <!-- Size/Color Selector for POS -->
+    <div class="modal modal-xs" id="modal-variant">
+        <div class="modal-header"><h3 id="variant-product-name">Select Variant</h3><button class="btn-icon modal-close" data-modal="modal-variant"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="form-group"><label>Size</label><div class="variant-sizes" id="variant-sizes"></div></div>
+            <div class="form-group"><label>Color</label><div class="variant-colors" id="variant-colors"></div></div>
+            <div class="form-group"><label>Quantity</label><input type="number" id="variant-qty" class="form-input" value="1" min="1"></div>
+            <div class="variant-stock-info" id="variant-stock-info"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-variant">Cancel</button>
+            <button class="btn btn-primary" id="btn-add-variant-to-cart"><i class="fas fa-cart-plus"></i> Add to Cart</button>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal modal-xs" id="modal-confirm">
+        <div class="modal-header"><h3>Confirm</h3></div>
+        <div class="modal-body"><p id="confirm-message">Are you sure?</p></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-confirm">Cancel</button>
+            <button class="btn btn-danger" id="btn-confirm-yes">Confirm</button>
+        </div>
+    </div>
+
+    <!-- Stock Adjust Modal -->
+    <div class="modal modal-xs" id="modal-stock">
+        <div class="modal-header"><h3>Adjust Stock</h3><button class="btn-icon modal-close" data-modal="modal-stock"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <p class="stock-product-info" id="stock-product-info"></p>
+            <div class="form-group"><label>New Stock Quantity</label><input type="number" id="stock-new-qty" class="form-input" min="0"></div>
+            <div class="form-group"><label>Reason</label><select id="stock-reason" class="form-input"><option>Restock</option><option>Damage</option><option>Return</option><option>Adjustment</option><option>Other</option></select></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-stock">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-stock"><i class="fas fa-check"></i> Update Stock</button>
+        </div>
+    </div>
+
+    <!-- Refund / Return Modal -->
+    <div class="modal modal-sm" id="modal-refund">
+        <div class="modal-header"><h3><i class="fas fa-rotate-left"></i> Process Return / Refund</h3><button class="btn-icon modal-close" data-modal="modal-refund"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="refund-tx-info" id="refund-tx-info"></div>
+            <div class="form-group"><label>Select Items to Return</label>
+                <div class="refund-items-list" id="refund-items-list"></div>
+            </div>
+            <div class="form-group"><label>Return Reason</label>
+                <select id="refund-reason" class="form-input">
+                    <option value="Customer Return">Customer Return</option>
+                    <option value="Wrong Size / Color">Wrong Size / Color</option>
+                    <option value="Defective / Damaged">Defective / Damaged</option>
+                    <option value="Exchanged">Exchanged</option>
+                </select>
+            </div>
+            <div class="refund-summary-box">
+                <div>Total Refund Amount: <strong id="refund-total-amount" style="color:var(--danger)">$0.00</strong></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-refund">Cancel</button>
+            <button class="btn btn-danger" id="btn-confirm-refund"><i class="fas fa-undo"></i> Issue Refund & Restock</button>
+        </div>
+    </div>
+
+    <!-- Camera Barcode Scanner Modal -->
+    <div class="modal modal-sm" id="modal-camera-scanner">
+        <div class="modal-header"><h3><i class="fas fa-camera"></i> Camera Barcode Scanner</h3><button class="btn-icon modal-close" data-modal="modal-camera-scanner" id="btn-close-cam"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="cam-scanner-viewport">
+                <video id="cam-video" autoplay playsinline muted></video>
+                <div class="cam-scan-overlay">
+                    <div class="cam-scan-box"><div class="cam-scan-line"></div></div>
+                </div>
+            </div>
+            <div class="cam-status" id="cam-status"><i class="fas fa-spinner fa-spin"></i> Initializing camera...</div>
+            <div class="form-group mt-12 mb-0">
+                <input type="text" id="cam-manual-barcode" class="form-input" placeholder="Or type SKU manually and press Enter...">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-camera-scanner" id="btn-stop-cam">Close Camera</button>
+        </div>
+    </div>
+
+    <!-- Print Barcode Labels Modal -->
+    <div class="modal modal-sm" id="modal-print-barcode">
+        <div class="modal-header"><h3><i class="fas fa-barcode"></i> Print Barcode Labels</h3><button class="btn-icon modal-close" data-modal="modal-print-barcode"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="form-group"><label>Select Variant</label>
+                <select id="barcode-variant-select" class="form-input"></select>
+            </div>
+            <div class="form-group"><label>Number of Labels to Print</label>
+                <input type="number" id="barcode-label-count" class="form-input" value="4" min="1" max="50">
+            </div>
+            <div class="barcode-preview-card">
+                <div class="barcode-card-brand" id="bcard-store">StylePOS</div>
+                <div class="barcode-card-title" id="bcard-title">Product Name</div>
+                <div class="barcode-card-variant" id="bcard-variant">Size: M | Color: Black</div>
+                <svg id="barcode-svg"></svg>
+                <div class="barcode-card-price" id="bcard-price">$0.00</div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-print-barcode">Cancel</button>
+            <button class="btn btn-primary" id="btn-do-print-labels"><i class="fas fa-print"></i> Print Labels</button>
+        </div>
+    </div>
+
+    <!-- Hidden Print Area for Labels -->
+    <div id="print-labels-container" class="print-labels-container"></div>
+
+    <!-- Manager PIN Modal -->
+    <div class="modal modal-xs" id="modal-manager-pin">
+        <div class="modal-header"><h3><i class="fas fa-lock"></i> Manager PIN Required</h3><button class="btn-icon modal-close" data-modal="modal-manager-pin"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;text-align:center">Enter Manager Security PIN (Default: <strong>1234</strong>)</p>
+            <input type="password" id="pin-input" class="form-input form-input-lg" maxlength="4" placeholder="••••">
+            <div class="pin-keypad" id="pin-keypad">
+                <button class="pin-btn">1</button><button class="pin-btn">2</button><button class="pin-btn">3</button>
+                <button class="pin-btn">4</button><button class="pin-btn">5</button><button class="pin-btn">6</button>
+                <button class="pin-btn">7</button><button class="pin-btn">8</button><button class="pin-btn">9</button>
+                <button class="pin-btn danger" id="pin-clear">C</button><button class="pin-btn">0</button><button class="pin-btn primary" id="pin-submit">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Time Clock Modal -->
+    <div class="modal modal-sm" id="modal-timeclock">
+        <div class="modal-header"><h3><i class="fas fa-clock"></i> Employee Time Clock</h3><button class="btn-icon modal-close" data-modal="modal-timeclock"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="timeclock-box">
+                <div class="timeclock-user" id="tc-username">Alex (Cashier)</div>
+                <div class="timeclock-status" id="tc-status-badge">Clocked Out</div>
+                <div class="timeclock-timer" id="tc-timer">00:00:00</div>
+                <div class="timeclock-actions">
+                    <button class="btn btn-success btn-lg" id="btn-clock-in"><i class="fas fa-play"></i> Clock In</button>
+                    <button class="btn btn-danger btn-lg" id="btn-clock-out" disabled><i class="fas fa-stop"></i> Clock Out</button>
+                </div>
+            </div>
+            <div class="mt-12">
+                <label>Recent Shift Log</label>
+                <div class="shift-log-list" id="shift-log-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Purchase Order Modal -->
+    <div class="modal modal-sm" id="modal-po">
+        <div class="modal-header"><h3><i class="fas fa-truck-ramp-box"></i> Create Purchase Order</h3><button class="btn-icon modal-close" data-modal="modal-po"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <form id="form-po">
+                <div class="form-group"><label>Supplier Name *</label><input type="text" id="po-supplier" class="form-input" placeholder="e.g. Apex Apparel Wholesale" required></div>
+                <div class="form-group"><label>Select Product Variant</label><select id="po-product-select" class="form-input"></select></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Reorder Quantity</label><input type="number" id="po-qty" class="form-input" value="50" min="1"></div>
+                    <div class="form-group"><label>Unit Cost Price ($)</label><input type="number" id="po-cost" class="form-input" step="0.01" value="15.00"></div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-po">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-po"><i class="fas fa-check"></i> Submit PO</button>
+        </div>
+    </div>
+
+    <!-- Bulk Price Adjuster Modal -->
+    <div class="modal modal-sm" id="modal-bulk-price">
+        <div class="modal-header"><h3><i class="fas fa-sliders"></i> Bulk Price Adjuster</h3><button class="btn-icon modal-close" data-modal="modal-bulk-price"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="form-group"><label>Target Category or Season</label>
+                <select id="bulk-target" class="form-input">
+                    <option value="all">All Products</option>
+                    <option value="men">Men's Category</option>
+                    <option value="women">Women's Category</option>
+                    <option value="kids">Kids' Category</option>
+                    <option value="accessories">Accessories</option>
+                    <option value="Summer 2026">Summer 2026 Collection</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Adjustment Type</label>
+                    <select id="bulk-type" class="form-input">
+                        <option value="percent">Percentage Change (%)</option>
+                        <option value="fixed">Fixed Dollar Change ($)</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Value (+ for increase, - for markdown)</label>
+                    <input type="number" id="bulk-value" class="form-input" value="-10" step="0.5">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-bulk-price">Cancel</button>
+            <button class="btn btn-primary" id="btn-apply-bulk-price"><i class="fas fa-check"></i> Apply Price Adjustment</button>
+        </div>
+    </div>
+
+    <!-- Edit Cashier / Worker Modal -->
+    <div class="modal modal-sm" id="modal-edit-worker">
+        <div class="modal-header"><h3><i class="fas fa-user-edit"></i> Edit Cashier / Worker Profile</h3><button class="btn-icon modal-close" data-modal="modal-edit-worker"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="form-group"><label>Worker / Cashier Name *</label><input type="text" id="edit-worker-name" class="form-input" placeholder="e.g. Alex (Cashier)" required></div>
+            <div class="form-group"><label>Role / Position</label>
+                <select id="edit-worker-role" class="form-input">
+                    <option value="Cashier">Cashier</option>
+                    <option value="Senior Cashier">Senior Cashier</option>
+                    <option value="Manager">Manager</option>
+                    <option value="Sales Specialist">Sales Specialist</option>
+                    <option value="Store Supervisor">Store Supervisor</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Shift</label>
+                    <select id="edit-worker-shift" class="form-input">
+                        <option value="Morning Shift">Morning Shift</option>
+                        <option value="Evening Shift">Evening Shift</option>
+                        <option value="Full Day">Full Day</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Phone / WhatsApp</label><input type="text" id="edit-worker-phone" class="form-input" placeholder="03000474996"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-edit-worker">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-worker-profile"><i class="fas fa-check"></i> Save Cashier Profile</button>
+        </div>
+    </div>
+
+    <!-- Worker Face Scan Attendance Modal -->
+    <div class="modal modal-sm" id="modal-worker-face-scan">
+        <div class="modal-header"><h3><i class="fas fa-user-check"></i> Worker Face Scan Attendance</h3><button class="btn-icon modal-close" data-modal="modal-worker-face-scan"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="cam-scanner-viewport" style="border-color:var(--success)">
+                <div class="face-scan-oval" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160px;height:210px;border:2px dashed var(--success);border-radius:50%;box-shadow:0 0 20px rgba(16,185,129,0.3);display:flex;align-items:center;justify-content:center">
+                    <i class="fas fa-user-astronaut" style="font-size:3.5rem;color:rgba(16,185,129,0.7)"></i>
+                </div>
+                <div class="cam-scan-overlay"><div class="cam-scan-line" style="background:var(--success);box-shadow:0 0 10px var(--success)"></div></div>
+            </div>
+            <div class="cam-status mt-12" id="face-scan-status" style="text-align:center;color:var(--success);font-weight:600">
+                <i class="fas fa-circle-notch fa-spin"></i> Align your face within the frame for instant clock-in/out verification
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-worker-face-scan">Cancel</button>
+            <button class="btn btn-success btn-lg" id="btn-do-record-face"><i class="fas fa-check-double"></i> Verify & Record Attendance</button>
+        </div>
+    </div>
+
+    <!-- Held Transactions Modal -->
+    <div class="modal modal-md" id="modal-held">
+        <div class="modal-header"><h3><i class="fas fa-pause-circle"></i> Held Transactions</h3><button class="btn-icon modal-close" data-modal="modal-held"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">Select a held transaction to recall it back to the current sale cart.</p>
+            <div class="held-list" id="held-list"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-held">Close</button>
+        </div>
+    </div>
+
+    <!-- Edit Store Owner Modal -->
+    <div class="modal modal-sm" id="modal-edit-owner">
+        <div class="modal-header"><h3><i class="fas fa-user-gear"></i> Edit Store Owner Profile</h3><button class="btn-icon modal-close" data-modal="modal-edit-owner"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="form-group"><label>Store Owner Full Name *</label><input type="text" id="edit-owner-name" class="form-input" placeholder="e.g. Hadi (Store Owner)" required></div>
+            <div class="form-row">
+                <div class="form-group"><label>Owner Phone / Mobile</label><input type="text" id="edit-owner-phone" class="form-input" placeholder="03000474996"></div>
+                <div class="form-group"><label>Owner Email</label><input type="email" id="edit-owner-email" class="form-input" placeholder="owner@stylepos.com"></div>
+            </div>
+            <div class="form-group"><label>CNIC / Tax Registration Number</label><input type="text" id="edit-owner-taxid" class="form-input" placeholder="REG-2026-8899"></div>
+            <div class="form-group"><label>Store Address</label><input type="text" id="edit-owner-address" class="form-input" placeholder="Shop #12, Commercial Market, Pakistan"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-edit-owner">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-owner-profile"><i class="fas fa-check"></i> Save Owner Profile</button>
+        </div>
+    </div>
+
+    <!-- Create Custom / Manual Receipt Modal -->
+    <div class="modal modal-md" id="modal-make-receipt">
+        <div class="modal-header"><h3><i class="fas fa-receipt"></i> Generate Custom Receipt</h3><button class="btn-icon modal-close" data-modal="modal-make-receipt"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+            <div class="form-row">
+                <div class="form-group"><label>Customer Name</label><input type="text" id="custom-receipt-customer" class="form-input" placeholder="Walk-in / Customer Name"></div>
+                <div class="form-group"><label>Cashier Name</label><input type="text" id="custom-receipt-cashier" class="form-input" placeholder="Alex (Cashier)"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Payment Method</label>
+                    <select id="custom-receipt-method" class="form-input">
+                        <option value="Cash">Cash</option><option value="Card">Card</option><option value="Mobile Transfer">Mobile Transfer</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Discount ($)</label><input type="number" id="custom-receipt-discount" class="form-input" value="0" min="0"></div>
+            </div>
+            <div class="form-group"><label>Receipt Note / Order Summary</label><textarea id="custom-receipt-note" class="form-input" rows="2" placeholder="Item description or custom order details..."></textarea></div>
+            <div class="form-group"><label>Total Amount ($)</label><input type="number" id="custom-receipt-total" class="form-input form-input-lg" placeholder="0.00" step="0.01"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline modal-close" data-modal="modal-make-receipt">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-custom-receipt"><i class="fas fa-print"></i> Generate & Print Receipt</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
